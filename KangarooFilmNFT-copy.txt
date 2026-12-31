@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+/// @title Kangaroo Film NFT
+/// @notice Fixed-maximum ERC-721 editions of the Kangaroo 3D animation film.
+/// @dev Testnet first (Base Sepolia). Mainnet is NOT deployed.
+///      No sale price, no dividends, no profit promise, no copyright transfer.
+///      Owner can mint only up to maxSupply. No pause, no blacklist, no tax,
+///      no hidden extra mint beyond maxSupply. Transfers are free.
+///      baseURI can be corrected only BEFORE the first mint, then it is locked
+///      by the code, so metadata cannot be swapped after editions exist.
+contract KangarooFilmNFT {
+    string public name;
+    string public symbol;
+    uint256 public immutable maxSupply;
+    uint256 public totalMinted;
+    address public owner;
+    string private _baseURI;
+
+    mapping(uint256 => address) private _owners;
+    mapping(address => uint256) private _balances;
+    mapping(uint256 => address) private _tokenApprovals;
+    mapping(address => mapping(address => bool)) private _operatorApprovals;
+
+    event Transfer(address indexed from, address indexed to, uint256 indexed tokenId);
+    event Approval(address indexed owner, address indexed approved, uint256 indexed tokenId);
+    event ApprovalForAll(address indexed owner, address indexed operator, bool approved);
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event BaseURISet(string baseURI);
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "not owner");
+        _;
+    }
+
+    /// @param name_ e.g. "Kangaroo Film"
+    /// @param symbol_ e.g. "KANGFILM"
+    /// @param maxSupply_ e.g. 100 (permanent maximum, cannot be raised)
+    /// @param baseURI_ e.g. "http://kangarookang.com/nft/metadata/"
+    ///        Must end with "/". tokenURI(1) = baseURI + "1.json".
+    constructor(string memory name_, string memory symbol_, uint256 maxSupply_, string memory baseURI_) {
+        require(maxSupply_ > 0, "maxSupply=0");
+        require(bytes(baseURI_).length > 0, "empty baseURI");
+        name = name_;
+        symbol = symbol_;
+        maxSupply = maxSupply_;
+        _baseURI = baseURI_;
+        owner = msg.sender;
+        emit OwnershipTransferred(address(0), msg.sender);
+        emit BaseURISet(baseURI_);
+    }
+
+    // ---------- metadata ----------
+    function baseURI() public view returns (string memory) { return _baseURI; }
+
+    /// @notice Fix a typo in baseURI. Only before the first mint; locked after.
+    function setBaseURI(string memory newBaseURI) external onlyOwner {
+        require(totalMinted == 0, "locked after first mint");
+        require(bytes(newBaseURI).length > 0, "empty baseURI");
+        _baseURI = newBaseURI;
+        emit BaseURISet(newBaseURI);
+    }
+
+    function tokenURI(uint256 tokenId) public view returns (string memory) {
+        require(_owners[tokenId] != address(0), "nonexistent token");
+        return string(abi.encodePacked(_baseURI, _toString(tokenId), ".json"));
+    }
+
+    function contractURI() public view returns (string memory) {
+        return string(abi.encodePacked(_baseURI, "collection.json"));
+    }
+
+    // ---------- mint / burn ----------
+    /// @notice Owner mints editions to an address. No payment is taken.
+    /// @dev Token IDs start at 1. Total can never exceed maxSupply.
+    function mint(address to, uint256 quantity) external onlyOwner {
+        require(to != address(0), "mint to zero");
+        require(quantity > 0, "quantity=0");
+        require(totalMinted + quantity <= maxSupply, "exceeds maxSupply");
+        for (uint256 i = 0; i < quantity; i++) {
+            totalMinted += 1;
+            uint256 tokenId = totalMinted;
+            _balances[to] += 1;
+            _owners[tokenId] = to;
+            emit Transfer(address(0), to, tokenId);
+            require(_checkReceiver(address(0), to, tokenId, ""), "unsafe receiver");
+        }
+    }
+
+    function burn(uint256 tokenId) external {
+        address tokenOwner = ownerOf(tokenId);
+        require(_isApprovedOrOwner(msg.sender, tokenId), "not approved");
+        _approve(address(0), tokenId);
+        _balances[tokenOwner] -= 1;
+        delete _owners[tokenId];
+        emit Transfer(tokenOwner, address(0), tokenId);
+    }
+
+    // ---------- ERC-721 ----------
+    function balanceOf(address account) public view returns (uint256) {
+        require(account != address(0), "zero address");
+        return _balances[account];
+    }
+
+    function ownerOf(uint256 tokenId) public view returns (address) {
+        address tokenOwner = _owners[tokenId];
+        require(tokenOwner != address(0), "nonexistent token");
+        return tokenOwner;
+    }
+
+    function approve(address to, uint256 tokenId) external {
+        address tokenOwner = ownerOf(tokenId);
+        require(to != tokenOwner, "approve owner");
+        require(msg.sender == tokenOwner || _operatorApprovals[tokenOwner][msg.sender], "not approved");
+        _approve(to, tokenId);
+    }
+
+    function getApproved(uint256 tokenId) public view returns (address) {
+        require(_owners[tokenId] != address(0), "nonexistent token");
+        return _tokenApprovals[tokenId];
+    }
+
+    function setApprovalForAll(address operator, bool approved) external {
+        require(operator != msg.sender, "approve self");
+        _operatorApprovals[msg.sender][operator] = approved;
+        emit ApprovalForAll(msg.sender, operator, approved);
+    }
+
+    function isApprovedForAll(address account, address operator) public view returns (bool) {
+        return _operatorApprovals[account][operator];
+    }
+
+    function transferFrom(address from, address to, uint256 tokenId) public {
+        require(_isApprovedOrOwner(msg.sender, tokenId), "not approved");
+        _transfer(from, to, tokenId);
+    }
+
+    function safeTransferFrom(address from, address to, uint256 tokenId) public {
+        safeTransferFrom(from, to, tokenId, "");
+    }
+
+    function safeTransferFrom(address from, address to, uint256 tokenId, bytes memory data) public {
+        require(_isApprovedOrOwner(msg.sender, tokenId), "not approved");
+        _transfer(from, to, tokenId);
+        require(_checkReceiver(from, to, tokenId, data), "unsafe receiver");
+    }
+
+    function supportsInterface(bytes4 interfaceId) public pure returns (bool) {
+        return interfaceId == 0x01ffc9a7  // ERC-165
+            || interfaceId == 0x80ac58cd  // ERC-721
+            || interfaceId == 0x5b5e139f; // ERC-721 Metadata
+    }
+
+    // ---------- ownership ----------
+    function transferOwnership(address newOwner) external onlyOwner {
+        require(newOwner != address(0), "zero address");
+        emit OwnershipTransferred(owner, newOwner);
+        owner = newOwner;
+    }
+
+    function renounceOwnership() external onlyOwner {
+        emit OwnershipTransferred(owner, address(0));
+        owner = address(0);
+    }
+
+    // ---------- internal ----------
+    function _isApprovedOrOwner(address spender, uint256 tokenId) internal view returns (bool) {
+        address tokenOwner = ownerOf(tokenId);
+        return spender == tokenOwner
+            || _tokenApprovals[tokenId] == spender
+            || _operatorApprovals[tokenOwner][spender];
+    }
+
+    function _approve(address to, uint256 tokenId) internal {
+        _tokenApprovals[tokenId] = to;
+        emit Approval(ownerOf(tokenId), to, tokenId);
+    }
+
+    function _transfer(address from, address to, uint256 tokenId) internal {
+        require(ownerOf(tokenId) == from, "not owner");
+        require(to != address(0), "transfer to zero");
+        _approve(address(0), tokenId);
+        _balances[from] -= 1;
+        _balances[to] += 1;
+        _owners[tokenId] = to;
+        emit Transfer(from, to, tokenId);
+    }
+
+    function _checkReceiver(address from, address to, uint256 tokenId, bytes memory data) internal returns (bool) {
+        if (to.code.length == 0) return true;
+        try IERC721Receiver(to).onERC721Received(msg.sender, from, tokenId, data) returns (bytes4 result) {
+            return result == IERC721Receiver.onERC721Received.selector;
+        } catch {
+            return false;
+        }
+    }
+
+    function _toString(uint256 value) internal pure returns (string memory) {
+        if (value == 0) return "0";
+        uint256 temp = value;
+        uint256 digits;
+        while (temp != 0) { digits++; temp /= 10; }
+        bytes memory buffer = new bytes(digits);
+        while (value != 0) {
+            digits -= 1;
+            buffer[digits] = bytes1(uint8(48 + uint256(value % 10)));
+            value /= 10;
+        }
+        return string(buffer);
+    }
+}
+
+interface IERC721Receiver {
+    function onERC721Received(address operator, address from, uint256 tokenId, bytes calldata data)
+        external returns (bytes4);
+}

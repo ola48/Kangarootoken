@@ -1,0 +1,70 @@
+KANGAROO FILM NFT — REMIX GUIDE (TESTNET FIRST)
+================================================
+Plain meaning: tokenization = putting a digital certificate (NFT) for the
+film on a blockchain. 100 numbered editions maximum. Testnet first, so it
+costs no real money and the test editions have no value.
+Mainnet is NOT deployed. No profit promise. NFT = collectible only,
+no copyright, no dividends.
+
+BEFORE YOU START
+- MetaMask on Base Sepolia (chain 84532, RPC https://sepolia.base.org,
+  symbol ETH, explorer https://sepolia.basescan.org).
+- A little Base Sepolia test ETH in that account (faucet, same as $KANG testnet).
+- Never share your seed phrase or private key with anyone, including Muse.
+  You sign every step in your own wallet.
+
+STEP 1 — METADATA ON THE WEBSITE (so tokenURI works)
+The contract points to: http://kangarookang.com/nft/metadata/
+That folder must be uploaded to the GitHub kangarootoken repo first:
+  Add file -> Upload files -> drag the whole "nft" folder -> Commit.
+Then open http://kangarookang.com/nft/metadata/1.json in a browser.
+Good = you see "Kangaroo Film #1" text. If 404, wait for deploy, do not deploy yet.
+Note: website hosting is centralised (files can be edited). Fine for testnet.
+Before any mainnet, move metadata + film + poster to IPFS and use the
+ipfs:// address as baseURI instead. Decide that before mainnet minting.
+
+STEP 2 — REMIX
+1. Open https://remix.ethereum.org
+2. contracts folder -> New File (not New Folder) -> name: KangarooFilmNFT.sol
+3. Paste ALL of KangarooFilmNFT-copy.txt into the empty editor.
+4. Solidity Compiler tab -> compiler 0.8.24 -> Compile KangarooFilmNFT.sol.
+   Good = green tick, 0 errors. Screenshot any red error exactly.
+
+STEP 3 — DEPLOY (BASE SEPOLIA ONLY)
+1. Deploy & Run tab. Environment: Injected Provider - MetaMask
+   (or WalletConnect). NEVER the Remix VM.
+2. Check MetaMask network says Base Sepolia before you continue.
+3. Contract: KangarooFilmNFT. Fill the 4 constructor boxes exactly:
+     name_      Kangaroo Film
+     symbol_    KANGFILM
+     maxSupply_ 100
+     baseURI_   http://kangarookang.com/nft/metadata/
+   Check the final "/" in baseURI_ character by character.
+4. Deploy -> MetaMask opens -> check network Base Sepolia -> Confirm.
+5. Copy the contract address under Deployed Contracts and send it to Muse
+   to verify on Sepolia BaseScan. Do not mint before that check.
+
+STEP 4 — MINT EDITION #1 (TEST)
+1. In Deployed Contracts, open mint. Fill:
+     to       your own wallet address (copy from MetaMask, check first/last chars)
+     quantity 1
+2. transact -> Confirm in MetaMask.
+3. Check: totalMinted = 1, ownerOf(1) = your address,
+   tokenURI(1) = http://kangarookang.com/nft/metadata/1.json
+4. Send Muse the contract address + tx. Muse verifies on chain.
+
+RULES BUILT INTO THE CODE
+- Maximum 100 forever. Owner cannot raise it, cannot mint #101.
+- No sale price in the contract, no payment taken, mint is owner-only.
+- No pause, no blacklist, no transfer tax. Owners can transfer freely.
+- baseURI can be fixed only before the first mint, then locked by code.
+- renounceOwnership exists: after renouncing, nobody can mint the rest.
+
+BEFORE ANY MAINNET (NOT NOW)
+- Confirm name/symbol/100 editions one more time (permanent).
+- IPFS metadata/film/poster, HTTPS working on kangarookang.com.
+- Decide: free mint, sale, or giveaway — and get legal/tax advice first.
+  Selling NFTs can have consumer, tax and (in the EU) MiCA questions.
+- Fresh deployer wallet, small real ETH for gas, verify on BaseScan,
+  announce contract only on kangarookang.com + official socials.
+- Any "Kangaroo Film NFT" sold before that announcement is fake.
