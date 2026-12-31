@@ -1,0 +1,41 @@
+{
+  "name": "Kangaroo Film #35",
+  "description": "Edition 35 of 100 of the Kangaroo 3D animation film (2 minutes 9 seconds): the kangaroo prison hook, Kiki and the Missing Moonlight, and Kang and the Great Gum Tree Rescue. Entertainment collectible only. This NFT gives no copyright, no dividends, no share of any revenue and no promise of profit or resale value. Kangaroo $KANG mainnet is NOT deployed; this collection is testnet first (Base Sepolia) and testnet editions have no value.",
+  "image": "http://kangarookang.com/kangaroo-film-poster.jpg",
+  "animation_url": "http://kangarookang.com/kangaroo-film.mp4",
+  "external_url": "http://kangarookang.com/#film-nft",
+  "attributes": [
+    {
+      "trait_type": "Edition",
+      "value": 35
+    },
+    {
+      "trait_type": "Max editions",
+      "value": 100
+    },
+    {
+      "trait_type": "Film duration",
+      "value": "2:09"
+    },
+    {
+      "trait_type": "Stories",
+      "value": 3
+    },
+    {
+      "trait_type": "Format",
+      "value": "3D animation, 1280x720"
+    },
+    {
+      "trait_type": "Chain plan",
+      "value": "Base Sepolia testnet first"
+    },
+    {
+      "trait_type": "Mainnet status",
+      "value": "NOT deployed"
+    },
+    {
+      "trait_type": "Rights",
+      "value": "Collectible only, no copyright transfer"
+    }
+  ]
+}
