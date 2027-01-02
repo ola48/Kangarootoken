@@ -315,6 +315,7 @@ footer{background:var(--navy2)!important;color:#fff!important}footer a{color:var
       <a href="#tokenomics">Tokenomics</a>
       <a href="#launch">Fair launch</a>
       <a href="#buy">How to buy</a>
+      <a href="#airdrop">Airdrop</a>
       <a href="#risk">Risks</a>
         <a href="whitepaper.html">EU White Paper (draft)</a>
       <a class="btn btn-yellow btn-small nav-cta" href="#launch">Not launched</a>
@@ -636,6 +637,34 @@ footer{background:var(--navy2)!important;color:#fff!important}footer a{color:var
         <span class="todo">Farcaster</span>
       </div>
     </div>
+  </div>
+</section>
+
+
+<section class="community" id="airdrop" style="background:#fff8e6;border-top:3px solid var(--line);border-bottom:3px solid var(--line)">
+  <div class="wrap">
+    <span class="kicker">🎁 Airdrop · points first</span>
+    <h2>Kangaroo airdrop — earn points now</h2>
+    <p class="lede"><b>Honest status:</b> mainnet is <b>NOT deployed</b>, so no real $KANG can be sent today. Earn <b>points</b> now for real community tasks. Points have <b>no promised conversion rate and no cash value</b>. If mainnet launches, a planned airdrop pool of <b>10,000,000 $KANG</b> (1% of supply, from the disclosed 50,000,000 marketing allocation) may be shared by eligible real users, with a cap per wallet. Fake wallets, bots and duplicate accounts are removed. No profit is promised; $KANG may be worth zero.</p>
+    <div class="link-grid">
+      <div class="link-card"><h3>Your points</h3><p style="font-size:2.2rem;font-weight:800" id="airdrop-points">0</p><span class="todo">Saved on this device only</span></div>
+      <div class="link-card"><h3>Pool (planned)</h3><p><b>10,000,000 $KANG</b></p><span class="todo">From 50M marketing · after mainnet only</span></div>
+      <div class="link-card"><h3>Rules</h3><p>One person, one wallet. Real tasks only.</p><span class="todo">Bots / fake wallets = removed</span></div>
+      <div class="link-card"><h3>Safety</h3><p>Never share your seed phrase. No wallet connect here.</p><span class="todo">Admins never DM first</span></div>
+    </div>
+    <h3 style="margin-top:1.5rem">Tasks</h3>
+    <div id="airdrop-tasks">
+      <label style="display:block;padding:.7rem 0;border-bottom:1px solid #ddd"><input type="checkbox" class="airdrop-task" data-points="100" data-name="Joined Reddit r/KangarooKANG"> Join <a href="https://www.reddit.com/r/KangarooKANG/" target="_blank" rel="noopener noreferrer">r/KangarooKANG</a> on Reddit — <b>100 points</b></label>
+      <label style="display:block;padding:.7rem 0;border-bottom:1px solid #ddd"><input type="checkbox" class="airdrop-task" data-points="100" data-name="Followed Farcaster @kangarookang"> Follow <a href="https://farcaster.xyz/kangarookang" target="_blank" rel="noopener noreferrer">@kangarookang</a> on Farcaster — <b>100 points</b></label>
+      <label style="display:block;padding:.7rem 0;border-bottom:1px solid #ddd"><input type="checkbox" class="airdrop-task" data-points="100" data-name="Followed X @KangarooKANG"> Follow <a href="https://x.com/KangarooKANG" target="_blank" rel="noopener noreferrer">@KangarooKANG</a> on X — <b>100 points</b></label>
+      <label style="display:block;padding:.7rem 0;border-bottom:1px solid #ddd"><input type="checkbox" class="airdrop-task" data-points="100" data-name="Joined Telegram @KangarooKANG"> Join <a href="https://t.me/KangarooKANG" target="_blank" rel="noopener noreferrer">@KangarooKANG</a> on Telegram — <b>100 points</b></label>
+      <label style="display:block;padding:.7rem 0;border-bottom:1px solid #ddd"><input type="checkbox" class="airdrop-task" data-points="50" data-name="Watched Kangaroo film"> Watch the <a href="#film">Kangaroo film</a> — <b>50 points</b></label>
+      <label style="display:block;padding:.7rem 0"><input type="checkbox" class="airdrop-task" data-points="50" data-name="Read EU whitepaper draft"> Read the <a href="whitepaper.html">EU whitepaper (draft)</a> — <b>50 points</b></label>
+    </div>
+    <p style="margin-top:1rem"><label for="airdrop-wallet"><b>Your Base wallet address (public address only — never seed phrase)</b></label><br>
+    <input id="airdrop-wallet" type="text" placeholder="0x..." autocomplete="off" style="width:min(560px,100%);padding:.8rem;border:2px solid var(--line);border-radius:12px;margin-top:.4rem"></p>
+    <p><button class="btn btn-yellow" id="airdrop-copy" type="button">Copy my airdrop entry</button> <span id="airdrop-status" aria-live="polite"></span></p>
+    <p class="lede" style="font-size:.95rem">This page has no server, so points and your entry stay on your device until you paste the copied entry into the official community post when registration opens. Ticking a box alone does not guarantee an airdrop; eligibility is checked before any distribution, and the final rules, snapshot date and cap will be published here before mainnet distribution.</p>
   </div>
 </section>
 
@@ -963,6 +992,44 @@ footer{background:var(--navy2)!important;color:#fff!important}footer a{color:var
   });
 
   init();
+})();
+</script>
+
+
+<script>
+(function(){
+  var boxes=[].slice.call(document.querySelectorAll('.airdrop-task'));
+  var pointsEl=document.getElementById('airdrop-points');
+  var walletEl=document.getElementById('airdrop-wallet');
+  var statusEl=document.getElementById('airdrop-status');
+  function load(){
+    try{
+      var saved=JSON.parse(localStorage.getItem('kangaroo-airdrop')||'{}');
+      boxes.forEach(function(b,i){b.checked=!!(saved.tasks&&saved.tasks[i]);});
+      if(saved.wallet) walletEl.value=saved.wallet;
+    }catch(e){}
+    update(false);
+  }
+  function total(){return boxes.reduce(function(s,b){return s+(b.checked?Number(b.dataset.points):0);},0);}
+  function update(save){
+    pointsEl.textContent=total();
+    if(save!==false){
+      try{localStorage.setItem('kangaroo-airdrop',JSON.stringify({tasks:boxes.map(function(b){return b.checked;}),wallet:walletEl.value.trim()}));}catch(e){}
+    }
+  }
+  boxes.forEach(function(b){b.addEventListener('change',function(){update(true);});});
+  walletEl.addEventListener('input',function(){update(true);});
+  document.getElementById('airdrop-copy').addEventListener('click',function(){
+    var wallet=walletEl.value.trim();
+    if(!/^0x[0-9a-fA-F]{40}$/.test(wallet)){statusEl.textContent='Enter a valid public Base wallet address (0x + 40 characters). Never enter a seed phrase.';return;}
+    var done=boxes.filter(function(b){return b.checked;}).map(function(b){return b.dataset.name;});
+    if(!done.length){statusEl.textContent='Tick at least one completed task first.';return;}
+    var text='Kangaroo $KANG airdrop entry\nWallet: '+wallet+'\nPoints: '+total()+'\nTasks: '+done.join('; ')+'\nI understand: mainnet not deployed, points have no promised value, one person one wallet, fake wallets removed.';
+    function ok(){statusEl.textContent='Copied ✅ Paste it only in the official community registration post when it opens.';}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok,function(){statusEl.textContent=text;});}
+    else{statusEl.textContent=text;}
+  });
+  load();
 })();
 </script>
 
